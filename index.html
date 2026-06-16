@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>卸お見積もりシミュレーター | FARM YASHIRO</title>
+<title>さつまいも購入見積もりシュミレーション | FARM YASHIRO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -125,7 +125,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>卸お見積もりシミュレーター</h1>
+    <h1>さつまいも購入見積もりシュミレーション</h1>
     <p>FARM YASHIRO（千葉県・さつまいも農家）</p>
   </header>
 
@@ -138,6 +138,7 @@
       <option value="べにはるか">べにはるか</option>
       <option value="シルクスイート">シルクスイート</option>
     </select>
+    <div class="hint" id="seasonNote"></div>
 
     <label for="grade">規格</label>
     <select id="grade">
@@ -153,9 +154,9 @@
       <select id="size"></select>
     </div>
 
-    <label for="qty">数量（5kg箱の個数）</label>
-    <input type="number" id="qty" min="1" step="1" value="1">
-    <div class="hint">例：10kg分なら「2」、25kg分なら「5」と入力してください</div>
+    <label for="qty">数量（kg）</label>
+    <input type="number" id="qty" min="1" step="1" value="5">
+    <div class="hint">ご希望のキロ数を入力してください（例：10kgなら「10」）</div>
 
     <button onclick="calc()">見積もりを計算する</button>
     <div class="error" id="errorMsg"></div>
@@ -167,7 +168,7 @@
     <div class="row"><span>送料</span><span id="r-ship">-</span></div>
     <div class="row"><span>消費税（10%）</span><span id="r-shipTax">-</span></div>
     <div class="row total"><span>お見積り総額</span><span id="r-total">-</span></div>
-    <div class="note">※ 当農園は適格請求書発行事業者（インボイス）登録なし。表示は税込価格の参考シミュレーションです。実際のご注文は別途ご連絡ください。</div>
+    <div class="note">※ 表示は税込価格の参考シミュレーションです。実際のご注文は別途ご連絡ください。</div>
   </div>
 
   <footer>FARM YASHIRO &mdash; <a href="https://lit.link/farmyashiro" style="color:inherit;">https://lit.link/farmyashiro</a></footer>
@@ -249,6 +250,19 @@ const sizeOptions = {
   "丸品": ["2L","L","M","S"]
 };
 
+const seasonNotes = {
+  "べにはるか": "販売時期：2月〜5月ごろ",
+  "シルクスイート": "販売時期：新芋は8月〜9月、熟成芋は10月〜1月（完全予約制。8月からInstagramの予約フォームより予約可能）"
+};
+
+const varietySelect = document.getElementById('variety');
+const seasonNoteEl = document.getElementById('seasonNote');
+function updateSeasonNote() {
+  seasonNoteEl.textContent = seasonNotes[varietySelect.value];
+}
+varietySelect.addEventListener('change', updateSeasonNote);
+updateSeasonNote();
+
 const prefSelect = document.getElementById('pref');
 Object.keys(shippingTable).forEach(p => {
   const opt = document.createElement('option');
@@ -290,23 +304,23 @@ function calc() {
   const pref = prefSelect.value;
   const variety = document.getElementById('variety').value;
   const grade = gradeSelect.value;
-  const qty = parseInt(document.getElementById('qty').value, 10);
+  const kg = parseFloat(document.getElementById('qty').value);
 
-  if (!qty || qty < 1) {
-    errorMsg.textContent = '数量は1以上の整数で入力してください。';
+  if (!kg || kg <= 0) {
+    errorMsg.textContent = '数量は1kg以上で入力してください。';
     errorMsg.style.display = 'block';
     return;
   }
 
-  let unitPrice;
+  let unitPricePer5kg;
   if (grade === '訳あり' || grade === '切') {
-    unitPrice = priceTable[variety][grade];
+    unitPricePer5kg = priceTable[variety][grade];
   } else {
     const size = sizeSelect.value;
-    unitPrice = priceTable[variety][grade][size];
+    unitPricePer5kg = priceTable[variety][grade][size];
   }
 
-  const totalWeight = qty * 5;
+  const totalWeight = kg;
   let shipIndex = weightSteps.findIndex(w => totalWeight <= w);
   if (shipIndex === -1) {
     errorMsg.textContent = '200kgを超えるご注文は、お手数ですが直接お問い合わせください。';
@@ -315,7 +329,7 @@ function calc() {
   }
   const shipping = shippingTable[pref][shipIndex];
 
-  const imoTotal = unitPrice * qty;
+  const imoTotal = (unitPricePer5kg / 5) * kg;
   const imoTax = imoTotal * 0.08;
   const shipTax = shipping * 0.10;
   const total = imoTotal + imoTax + shipping + shipTax;
