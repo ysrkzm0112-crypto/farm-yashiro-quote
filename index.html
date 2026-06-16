@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卸お見積もりシミュレーター | FARM YASHIRO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brown: #6b4226;
+    --orange: #e08a3c;
+    --cream: #fdf6ec;
+    --line: #e6d4bd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: var(--cream);
+    color: var(--brown);
+    margin: 0;
+    padding: 24px 16px 64px;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 22px;
+    font-weight: 900;
+    margin: 8px 0 4px;
+  }
+  header p {
+    font-size: 13px;
+    color: #9a7a55;
+    margin: 0;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(107,66,38,0.06);
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 14px 0 6px;
+  }
+  label:first-child { margin-top: 0; }
+  select, input[type=number] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--cream);
+    color: var(--brown);
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .hint {
+    font-size: 12px;
+    color: #9a7a55;
+    margin-top: 4px;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 20px;
+    border: none;
+    border-radius: 12px;
+    background: var(--orange);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button:active { opacity: 0.85; }
+  #result { display: none; }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .row:last-child { border-bottom: none; }
+  .row.total {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--orange);
+    padding-top: 14px;
+    margin-top: 6px;
+    border-top: 2px solid var(--orange);
+    border-bottom: none;
+  }
+  .note {
+    font-size: 12px;
+    color: #9a7a55;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .error {
+    color: #c0392b;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 12px;
+    display: none;
+  }
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: #b89a78;
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>卸お見積もりシミュレーター</h1>
+    <p>FARM YASHIRO（千葉県・さつまいも農家）</p>
+  </header>
+
+  <div class="card">
+    <label for="pref">お届け先の都道府県</label>
+    <select id="pref"></select>
+
+    <label for="variety">品種</label>
+    <select id="variety">
+      <option value="べにはるか">べにはるか</option>
+      <option value="シルクスイート">シルクスイート</option>
+    </select>
+
+    <label for="grade">規格</label>
+    <select id="grade">
+      <option value="A品">A品</option>
+      <option value="B品">B品</option>
+      <option value="丸品">丸品</option>
+      <option value="訳あり">訳あり</option>
+      <option value="切">切（カット品）</option>
+    </select>
+
+    <div id="sizeWrap">
+      <label for="size">サイズ</label>
+      <select id="size"></select>
+    </div>
+
+    <label for="qty">数量（5kg箱の個数）</label>
+    <input type="number" id="qty" min="1" step="1" value="1">
+    <div class="hint">例：10kg分なら「2」、25kg分なら「5」と入力してください</div>
+
+    <button onclick="calc()">見積もりを計算する</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="row"><span>芋代</span><span id="r-imo">-</span></div>
+    <div class="row"><span>消費税（8%）</span><span id="r-imoTax">-</span></div>
+    <div class="row"><span>送料</span><span id="r-ship">-</span></div>
+    <div class="row"><span>消費税（10%）</span><span id="r-shipTax">-</span></div>
+    <div class="row total"><span>お見積り総額</span><span id="r-total">-</span></div>
+    <div class="note">※ 当農園は適格請求書発行事業者（インボイス）登録なし。表示は税込価格の参考シミュレーションです。実際のご注文は別途ご連絡ください。</div>
+  </div>
+
+  <footer>FARM YASHIRO &mdash; <a href="https://lit.link/farmyashiro" style="color:inherit;">https://lit.link/farmyashiro</a></footer>
+</div>
+
+<script>
+const priceTable = {
+  "べにはるか": {
+    "A品": {"2L":2100, "L":2800, "M":2800, "S":2100, "2S":1700},
+    "B品": {"2L":1700, "L":2100, "M":2100},
+    "丸品": {"2L":2100, "L":2100, "M":2100, "S":1700},
+    "訳あり": 1000,
+    "切": 1000
+  },
+  "シルクスイート": {
+    "A品": {"2L":2000, "L":2500, "M":2500, "S":2000, "2S":1700},
+    "B品": {"2L":1700, "L":2000, "M":2000},
+    "丸品": {"2L":2000, "L":2000, "M":2000, "S":1700},
+    "訳あり": 1000,
+    "切": 1000
+  }
+};
+
+const weightSteps = [5,10,15,20,25,30,35,40,45,50,55,60,80,100,120,140,160,180,200];
+
+const shippingTable = {
+  "北海道": [730,860,1520,1520,2250,2380,3040,3040,3770,3900,4560,4560,6080,7600,9120,10640,12160,13680,15200],
+  "青森": [700,810,1150,1150,1850,1960,2300,2300,3000,3110,3450,3450,4600,5750,6900,8050,9200,10350,11500],
+  "秋田": [700,810,1150,1150,1850,1960,2300,2300,3000,3110,3450,3450,4600,5750,6900,8050,9200,10350,11500],
+  "岩手": [700,810,1150,1150,1850,1960,2300,2300,3000,3110,3450,3450,4600,5750,6900,8050,9200,10350,11500],
+  "山形": [700,800,1140,1140,1840,1940,2280,2280,2980,3080,3420,3420,4560,5700,6840,7980,9120,10260,11400],
+  "宮城": [700,800,1140,1140,1840,1940,2280,2280,2980,3080,3420,3420,4560,5700,6840,7980,9120,10260,11400],
+  "福島": [700,800,1140,1140,1840,1940,2280,2280,2980,3080,3420,3420,4560,5700,6840,7980,9120,10260,11400],
+  "茨城": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "栃木": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "群馬": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "埼玉": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "東京": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "神奈川": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "山梨": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "千葉": [640,680,1020,1020,1660,1700,2040,2040,2680,2720,3060,3060,4080,5100,6120,7140,8160,9180,10200],
+  "新潟": [690,740,960,960,1650,1700,1920,1920,2610,2660,2880,2880,3840,4800,5760,6720,7680,8640,9600],
+  "長野": [690,740,960,960,1650,1700,1920,1920,2610,2660,2880,2880,3840,4800,5760,6720,7680,8640,9600],
+  "静岡": [660,760,1030,1030,1690,1790,2060,2060,2720,2820,3090,3090,4120,5150,6180,7210,8240,9270,10300],
+  "愛知": [660,760,1030,1030,1690,1790,2060,2060,2720,2820,3090,3090,4120,5150,6180,7210,8240,9270,10300],
+  "岐阜": [660,760,1030,1030,1690,1790,2060,2060,2720,2820,3090,3090,4120,5150,6180,7210,8240,9270,10300],
+  "三重": [660,760,1030,1030,1690,1790,2060,2060,2720,2820,3090,3090,4120,5150,6180,7210,8240,9270,10300],
+  "富山": [680,770,1070,1070,1750,1840,2140,2140,2820,2910,3210,3210,4280,5350,6420,7490,8560,9630,10700],
+  "石川": [680,770,1070,1070,1750,1840,2140,2140,2820,2910,3210,3210,4280,5350,6420,7490,8560,9630,10700],
+  "福井": [680,770,1070,1070,1750,1840,2140,2140,2820,2910,3210,3210,4280,5350,6420,7490,8560,9630,10700],
+  "滋賀": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "京都": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "奈良": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "和歌山": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "大阪": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "兵庫": [690,790,1190,1190,1880,1980,2380,2380,3070,3170,3570,3570,4760,5950,7140,8330,9520,10710,11900],
+  "鳥取": [710,810,1280,1280,1990,2090,2560,2560,3270,3370,3840,3840,5120,6400,7680,8960,10240,11520,12800],
+  "岡山": [710,810,1280,1280,1990,2090,2560,2560,3270,3370,3840,3840,5120,6400,7680,8960,10240,11520,12800],
+  "島根": [710,810,1280,1280,1990,2090,2560,2560,3270,3370,3840,3840,5120,6400,7680,8960,10240,11520,12800],
+  "広島": [710,810,1280,1280,1990,2090,2560,2560,3270,3370,3840,3840,5120,6400,7680,8960,10240,11520,12800],
+  "山口": [710,810,1280,1280,1990,2090,2560,2560,3270,3370,3840,3840,5120,6400,7680,8960,10240,11520,12800],
+  "香川": [710,820,1270,1270,1980,2090,2540,2540,3250,3360,3810,3810,5080,6350,7620,8890,10160,11430,12700],
+  "愛媛": [710,820,1270,1270,1980,2090,2540,2540,3250,3360,3810,3810,5080,6350,7620,8890,10160,11430,12700],
+  "徳島": [710,820,1270,1270,1980,2090,2540,2540,3250,3360,3810,3810,5080,6350,7620,8890,10160,11430,12700],
+  "高知": [710,820,1270,1270,1980,2090,2540,2540,3250,3360,3810,3810,5080,6350,7620,8890,10160,11430,12700],
+  "福岡": [720,840,1470,1470,2190,2310,2940,2940,3660,3780,4410,4410,5880,7350,8820,10290,11760,13230,14700],
+  "佐賀": [720,840,1470,1470,2190,2310,2940,2940,3660,3780,4410,4410,5880,7350,8820,10290,11760,13230,14700],
+  "大分": [720,840,1470,1470,2190,2310,2940,2940,3660,3780,4410,4410,5880,7350,8820,10290,11760,13230,14700],
+  "長崎": [720,840,1470,1470,2190,2310,2940,2940,3660,3780,4410,4410,5880,7350,8820,10290,11760,13230,14700],
+  "熊本": [730,860,1520,1520,2250,2380,3040,3040,3770,3900,4560,4560,6080,7600,9120,10640,12160,13680,15200],
+  "宮崎": [730,860,1520,1520,2250,2380,3040,3040,3770,3900,4560,4560,6080,7600,9120,10640,12160,13680,15200],
+  "鹿児島": [730,860,1520,1520,2250,2380,3040,3040,3770,3900,4560,4560,6080,7600,9120,10640,12160,13680,15200],
+  "沖縄": [730,860,1520,1520,2250,2380,3040,3040,3770,3900,4560,4560,6080,7600,9120,10640,12160,13680,15200]
+};
+
+const sizeOptions = {
+  "A品": ["2L","L","M","S","2S"],
+  "B品": ["2L","L","M"],
+  "丸品": ["2L","L","M","S"]
+};
+
+const prefSelect = document.getElementById('pref');
+Object.keys(shippingTable).forEach(p => {
+  const opt = document.createElement('option');
+  opt.value = p; opt.textContent = p;
+  prefSelect.appendChild(opt);
+});
+
+const gradeSelect = document.getElementById('grade');
+const sizeSelect = document.getElementById('size');
+const sizeWrap = document.getElementById('sizeWrap');
+
+function updateSizeOptions() {
+  const grade = gradeSelect.value;
+  if (grade === '訳あり' || grade === '切') {
+    sizeWrap.style.display = 'none';
+    return;
+  }
+  sizeWrap.style.display = 'block';
+  sizeSelect.innerHTML = '';
+  sizeOptions[grade].forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    sizeSelect.appendChild(opt);
+  });
+}
+gradeSelect.addEventListener('change', updateSizeOptions);
+updateSizeOptions();
+
+function yen(n) {
+  return '¥' + Math.round(n).toLocaleString('ja-JP');
+}
+
+function calc() {
+  const errorMsg = document.getElementById('errorMsg');
+  const resultEl = document.getElementById('result');
+  errorMsg.style.display = 'none';
+  resultEl.style.display = 'none';
+
+  const pref = prefSelect.value;
+  const variety = document.getElementById('variety').value;
+  const grade = gradeSelect.value;
+  const qty = parseInt(document.getElementById('qty').value, 10);
+
+  if (!qty || qty < 1) {
+    errorMsg.textContent = '数量は1以上の整数で入力してください。';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  let unitPrice;
+  if (grade === '訳あり' || grade === '切') {
+    unitPrice = priceTable[variety][grade];
+  } else {
+    const size = sizeSelect.value;
+    unitPrice = priceTable[variety][grade][size];
+  }
+
+  const totalWeight = qty * 5;
+  let shipIndex = weightSteps.findIndex(w => totalWeight <= w);
+  if (shipIndex === -1) {
+    errorMsg.textContent = '200kgを超えるご注文は、お手数ですが直接お問い合わせください。';
+    errorMsg.style.display = 'block';
+    return;
+  }
+  const shipping = shippingTable[pref][shipIndex];
+
+  const imoTotal = unitPrice * qty;
+  const imoTax = imoTotal * 0.08;
+  const shipTax = shipping * 0.10;
+  const total = imoTotal + imoTax + shipping + shipTax;
+
+  document.getElementById('r-imo').textContent = yen(imoTotal);
+  document.getElementById('r-imoTax').textContent = yen(imoTax);
+  document.getElementById('r-ship').textContent = yen(shipping);
+  document.getElementById('r-shipTax').textContent = yen(shipTax);
+  document.getElementById('r-total').textContent = yen(total);
+
+  resultEl.style.display = 'block';
+  resultEl.scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>
